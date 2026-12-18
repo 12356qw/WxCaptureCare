@@ -80,3 +80,118 @@
 - [Windows 窗口显示标记说明](https://learn.microsoft.com/zh-cn/windows/win32/api/winuser/nf-winuser-setwindowdisplayaffinity)
 - [Aanlik 的 macOS 案例](https://github.com/Aanlik/wechat-screenshot-restore) 与 [DarkKandaoMaster 的 macOS 配置重建思路](https://github.com/DarkKandaoMaster/wechat-mac-screenshot-fix)。Windows 代码独立实现，未包含这两个项目的代码或安装包。
 - [腾讯客服微信专区](https://kf.qq.com/product/weixin.html)
+
+
+
+# WxCaptureCare
+
+[简体中文](https://github.com/12356qw/WxCaptureCare/blob/main/README.md) · **English** · [MIT license](https://github.com/12356qw/WxCaptureCare/blob/main/LICENSE)
+
+**Does WeChat disappear from screenshots even though you can see it on your screen?** WxCaptureCare helps you diagnose this issue in the personal edition of WeChat for Windows. It reads the capture setting that Windows reports for each visible WeChat window.
+
+Start with the read-only check. If screenshots already work, you can close the tool. If the problem persists after you check your WeChat settings, you can try rebuilding two shared configuration files.
+
+> [!WARNING]
+> Rebuilding is experimental. It may require you to scan a QR code to sign in again and may reset preferences or sign-in state for multiple accounts that share the same data folder. It may not restore screenshots. Back up important data first.
+
+WxCaptureCare is an independent project with no affiliation with Tencent. It does not take screenshots, change window capture flags, modify WeChat binaries, read chat databases, sign you in, or send data over the network. Use it only on computers and data folders you are authorized to manage. Respect other people's privacy and your organization's screen capture policies.
+
+## Download
+
+[Download v1.1.0-rc.1 for Windows x64](https://github.com/12356qw/WxCaptureCare/releases/download/v1.1.0-rc.1/WxCaptureCare-1.1.0-rc.1-win-x64.zip) · [SHA-256 checksums](https://github.com/12356qw/WxCaptureCare/releases/download/v1.1.0-rc.1/SHA256SUMS.txt) · [Release notes](https://github.com/12356qw/WxCaptureCare/releases/tag/v1.1.0-rc.1)
+
+This release candidate is **unsigned**. Before extracting the ZIP, open PowerShell in the download folder and run the following command. Compare the result with the entry for the Windows ZIP in `SHA256SUMS.txt`.
+
+```powershell
+Get-FileHash -Algorithm SHA256 -LiteralPath .\WxCaptureCare-1.1.0-rc.1-win-x64.zip
+```
+
+If the hashes match, extract the ZIP and run `WxCaptureCare.exe` under your usual Windows account. **The interface is in Chinese.** This guide includes the Chinese button labels alongside their English meanings.
+
+## Compatibility
+
+- Windows x64 with .NET Framework 4.8. The tool supports personal WeChat (Weixin). WeCom is unsupported.
+- Rebuilding and launching WeChat require a verified build of **4.2.1.56**. The tool checks the version and the SHA-256 hashes of both `Weixin.exe` and `Weixin.dll`. A different build with the same version number will fail these checks. You can still restore an existing backup.
+- Use a local fixed drive and an NTFS data folder. Network drives, symbolic links, and directory junctions are unsupported. If the backup or recovery paths could exceed the supported length, the tool stops before moving files.
+
+## Check the window first
+
+1. In WeChat, open **设置 → 通用** (Settings → General). Check **演示屏幕时隐藏微信主窗口** (Hide the main window during screen sharing). If you want this protection, leave it on and stop here. To include WeChat in screenshots, turn it off. If you use WeChat's own screenshot button, also turn on **点击截图按钮时保留当前窗口** (Keep the current window visible when taking a screenshot).
+2. Close the settings window, sign-in dialogs, and separate chat windows. Leave the main chat window visible.
+3. Open WxCaptureCare and click **立即复查** (Check again). Use the window dimensions and WeChat version to identify the main window. You can run this check without selecting a data folder.
+4. Take a screenshot yourself with `PrtSc` or `Win + Shift + S`. If the window appears in the screenshot, no further action is needed.
+
+| Reading | What it means |
+| --- | --- |
+| `0x00` | This flag places no restriction on capture. Verify with an actual screenshot. |
+| `0x01` | Window content is visible only on the physical display. |
+| `0x11` | Windows excludes the window from capture methods that honor this setting. |
+| 未读到 (unavailable) | The tool could not read the flag. The result is inconclusive. |
+
+Check the reading for the **main chat window**. The settings window or sign-in dialog may have a different value. The flag alone cannot tell you why a window is missing from a screenshot.
+
+## Rebuild the configuration (optional)
+
+Only consider this step if the window is still missing after the checks above.
+
+1. Make sure you can sign in on your phone. Back up important data and check the current storage location in WeChat under **账号与存储** (Account and Storage).
+2. WxCaptureCare looks for WeChat in its registered installation folder and the default installation folder. If necessary, click **选择主程序** (Select executable) and choose your installed `Weixin.exe`.
+3. Click **选择数据目录** (Select data folder) and choose the `xwechat_files` folder itself. If either shared file listed below is missing, do not create empty replacements.
+4. Finish calls and file transfers, save drafts, then right-click the personal WeChat icon in the system tray and choose **退出** (Quit). Closing the main window may leave WeChat running. WxCaptureCare will not force it to quit.
+5. Click **备份并重建** (Back up and rebuild). Check the paths in the confirmation dialog before you proceed. The tool verifies both backup copies using SHA-256 before moving the originals aside. Locked files, a pending backup, or a failed safety check can prevent the operation.
+6. Once the backup step succeeds, click **启动 4.2.1.56** (Launch 4.2.1.56). WeChat recreates the files on startup. Sign in yourself and approve only a sign-in request you initiated.
+7. Check your chat history, storage location, and privacy preferences. Test another screenshot. If everything works, close WxCaptureCare. It does not need to run in the background.
+
+**If chats are missing, the storage location has changed, or sign-in behaves unexpectedly, stop before migrating or deleting anything.** Follow the recovery steps below.
+
+## Restore the original files
+
+Quit WeChat completely. In WxCaptureCare, select the same `xwechat_files` folder on the original drive and click **恢复原配置** (Restore original configuration). Review the prompt and confirm.
+
+The tool verifies the backup, saves any replacement files that differ from the originals, then restores the original pair. This can bring back the screenshot problem. Restoring these files cannot guarantee recovery of a sign-in session, NTFS metadata, or other preferences.
+
+| Path relative to `xwechat_files` | Contents |
+| --- | --- |
+| `all_users/config/global_config` and `all_users/config/global_config.crc` | The two shared configuration files the tool handles |
+| `all_users/.WxCaptureCare-1/Current/Original` | Verified copies of the originals |
+| `all_users/.WxCaptureCare-1/Current/Parked` | Original files moved aside during the rebuild |
+| `all_users/.WxCaptureCare-1/Restored-*` | Local recovery archive, including any changed files saved before restoration |
+
+The two files move separately. **If power fails or the operation is interrupted, keep WeChat closed and try 恢复原配置 before launching it again.** If verification fails, preserve the original files and backups. Do not overwrite them or repeat the rebuild.
+
+Backups may contain private information. Keep them local and never upload them. The tool does not upload or automatically delete backups. Recovery may fail on another computer or under a different Windows account.
+
+## What has been tested
+
+In a prototype test on one Windows 11 PC, screenshots worked again after the user rebuilt the configuration and signed back in. The main window's flag changed from `0x11` to `0x00`. Both the configuration and the sign-in state changed, so the test did not isolate a single cause.
+
+The public release candidate adds manual folder selection and build verification. It passed 23 tests with synthetic files and underwent a read-only check on a real PC. The rebuild procedure has not been validated across multiple PCs.
+
+## Build and test from source
+
+Extract the [source archive](https://github.com/12356qw/WxCaptureCare/releases/download/v1.1.0-rc.1/WxCaptureCare-1.1.0-rc.1-source.zip) to a local NTFS folder on Windows. From the project root, run the following commands in PowerShell. No additional NuGet packages are required.
+
+```powershell
+.\Build.cmd
+.\Test.cmd
+```
+
+The executable is written to `bin\WxCaptureCare.exe`. The tests use synthetic data under `bin\.test-run-*`. Keep the full path to `bin\`, including the trailing backslash, at or below 90 characters so the tests have room for nested directories and recovery archives.
+
+For a read-only check from PowerShell, run the following command from the project root. Piping the output makes it visible in terminals that do not display standard output from GUI applications.
+
+```powershell
+.\bin\WxCaptureCare.exe --check | Out-Host
+```
+
+Exit code `0` means the check completed. `verifiedBuild=True` means the tool found a matching installation. The running copy of WeChat may be different. Test a screenshot yourself to confirm that capture works.
+
+## Report a problem
+
+Include only your Windows and WeChat versions, the flag reading, the steps you took, and any error message with identifying details removed. Redact local paths and usernames. Never share configuration files, backups, account details, raw logs, sign-in QR codes, or chat screenshots.
+
+## References
+
+- Microsoft Learn — [GetWindowDisplayAffinity](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-getwindowdisplayaffinity) and [window display affinity values](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setwindowdisplayaffinity)
+- Related macOS projects — [Aanlik's screenshot restoration project](https://github.com/Aanlik/wechat-screenshot-restore) and [DarkKandaoMaster's configuration rebuild approach](https://github.com/DarkKandaoMaster/wechat-mac-screenshot-fix). The Windows implementation was written independently and includes no code or installers from either project.
+- [Tencent WeChat Support](https://kf.qq.com/product/weixin.html) (Chinese)
